@@ -2,9 +2,7 @@ import { dbAiuacp as db } from "../lib/prisma-aiuacp";
 import { gerarProtocoloAiuacp } from "../lib/protocolo-aiuacp";
 
 // Gera protocolo pros cadastros feitos antes da introdução desse campo.
-// Idempotente: só afeta registros com protocolo ainda nulo. A ordem (por
-// criadoEm, candidaturas e eleitores intercaladas) mantém os números em
-// ordem cronológica de cadastro.
+// Idempotente: só afeta registros com protocolo ainda nulo.
 async function main() {
   const candidaturas = await db.candidatura.findMany({
     where: { protocolo: null },

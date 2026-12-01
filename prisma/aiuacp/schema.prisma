@@ -265,14 +265,6 @@ model OrganizacaoEleitora {
     @@map("organizacoes_eleitoras")
 }
 
-// Contador usado só para gerar o número sequencial do protocolo de cadastro
-// (o auto-incremento do MySQL garante atomicidade mesmo com inserções concorrentes).
-model SequenciaProtocolo {
-    id Int @id @default(autoincrement())
-
-    @@map("sequencia_protocolo")
-}
-
 model Arquivo {
     id             String           @id @default(uuid())
     nome           String
