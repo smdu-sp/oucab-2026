@@ -537,6 +537,49 @@ export function emailBoasVindasEntidade({
 }
 
 // ---------------------------------------------------------------------------
+// 5b. Protocolo de consulta atualizado (inscrito)
+// ---------------------------------------------------------------------------
+
+export function emailProtocoloAtualizado({
+  razaoSocial,
+  protocoloAntigo,
+  protocoloNovo,
+  sistemaLabel,
+  consultaUrl,
+}: {
+  razaoSocial: string;
+  protocoloAntigo: string;
+  protocoloNovo: string;
+  sistemaLabel: string;
+  consultaUrl: string;
+}) {
+  const id = resolveIdentidade(sistemaLabel);
+
+  const body = `
+    ${titulo("Seu número de protocolo foi atualizado")}
+    ${paragrafo(`Olá, <strong>${razaoSocial}</strong>. O número de protocolo da sua inscrição no <strong>${id.label}</strong> foi atualizado. Sua inscrição continua válida e em andamento — nada muda além do número.`)}
+
+    ${credenciaisBox([
+      { label: "Novo protocolo", valor: protocoloNovo },
+      { label: "Protocolo anterior", valor: `<span style="text-decoration:line-through;color:#9ca3af;">${protocoloAntigo}</span>` },
+    ])}
+
+    ${alertaBox(
+      `<strong>Atenção:</strong> o protocolo anterior deixou de valer. Use o novo número para consultar o status da sua inscrição.`,
+      "#fffbeb",
+      "#f59e0b",
+    )}
+
+    ${btnCTA(consultaUrl, "Consultar inscrição", id.cor)}
+  `;
+
+  const html = baseLayout({ id, body });
+  const text = `Olá, ${razaoSocial}.\n\nO número de protocolo da sua inscrição no ${id.label} foi atualizado. Sua inscrição continua válida.\n\nNovo protocolo: ${protocoloNovo}\nProtocolo anterior (não vale mais): ${protocoloAntigo}\n\nConsulte o status em: ${consultaUrl}`;
+
+  return { html, text };
+}
+
+// ---------------------------------------------------------------------------
 // 6. Aviso interno de novo cadastro (equipe — sem credenciais do inscrito)
 // ---------------------------------------------------------------------------
 
