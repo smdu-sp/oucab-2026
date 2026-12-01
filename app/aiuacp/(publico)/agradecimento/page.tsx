@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, Home, Clock } from "lucide-react";
 import Link from "next/link";
 
-export default function AgradecimentoAiuacp() {
+function AgradecimentoConteudo() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const protocolo = searchParams.get("protocolo");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -40,6 +42,14 @@ export default function AgradecimentoAiuacp() {
               Verifique o e-mail cadastrado para receber as credenciais de acesso ao portal.
             </p>
           </div>
+
+          {protocolo && (
+            <div className="bg-violet-50 border border-violet-200 rounded-lg p-4 space-y-1">
+              <p className="text-xs font-semibold text-violet-700 uppercase tracking-wide">Protocolo de consulta</p>
+              <p className="text-xl font-mono font-bold text-violet-900">{protocolo}</p>
+              <p className="text-sm text-violet-700">Guarde esse número: ele também foi enviado para o seu e-mail e pode ser usado para consultar o status da inscrição.</p>
+            </div>
+          )}
 
           <div className="bg-blue-50 rounded-lg p-4 space-y-3">
             <h4 className="font-semibold text-blue-800 flex items-center gap-2">
@@ -82,5 +92,13 @@ export default function AgradecimentoAiuacp() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AgradecimentoAiuacp() {
+  return (
+    <Suspense fallback={null}>
+      <AgradecimentoConteudo />
+    </Suspense>
   );
 }

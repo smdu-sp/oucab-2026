@@ -55,6 +55,7 @@ cmd_seed() {
   load_env
   npx tsx prisma/seed-core.ts
   npx tsx prisma/seed-aiuacp.ts
+  npx tsx prisma/backfill-protocolo-aiuacp.ts
 }
 
 cmd_start() {

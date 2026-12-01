@@ -949,7 +949,8 @@ export default function FormularioInscricaoAiuacp({
         return;
       }
       limparRascunho();
-      router.push("/aiuacp/agradecimento");
+      const protocolo = json.protocolo as string | undefined;
+      router.push(protocolo ? `/aiuacp/agradecimento?protocolo=${encodeURIComponent(protocolo)}` : "/aiuacp/agradecimento");
     } catch {
       toast.error("Erro ao enviar inscrição. Tente novamente.");
     }

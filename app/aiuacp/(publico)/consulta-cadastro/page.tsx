@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { BASE_PATH } from "@/lib/config";
 import { EnumBadge } from "@/components/enum-badge";
 import { STATUS_INFO, getInfo } from "@/lib/labels";
+import { pareceProtocoloAiuacp } from "@/lib/protocolo-aiuacp-format";
 
 type ConsultaResposta = {
   found: boolean;
@@ -48,27 +49,42 @@ function validarCPF(valor: string) {
   return resto === parseInt(cpf[10]);
 }
 
+// Detecta se o texto já parece um protocolo (tem letras) pra não formatar como CPF.
+function pareceEmDigitacaoDeProtocolo(valor: string) {
+  return /[A-Za-z]/.test(valor);
+}
+
 export default function ConsultaCadastroAiuacpPage() {
-  const [cpfEntrada, setCpfEntrada] = useState("");
+  const [entrada, setEntrada] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState<ConsultaResposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
+  const comoProtocolo = pareceEmDigitacaoDeProtocolo(entrada);
+
   async function consultar() {
     setErro(null);
     setResultado(null);
-    const cpfLimpo = limparCPF(cpfEntrada);
-    if (!validarCPF(cpfLimpo)) {
-      setErro("CPF inválido. Verifique e tente novamente.");
+
+    let busca = entrada.trim();
+    if (!comoProtocolo) {
+      busca = limparCPF(entrada);
+      if (!validarCPF(busca)) {
+        setErro("CPF inválido. Verifique e tente novamente, ou informe o número de protocolo (AIUACP-2027-XXXXXXXXX).");
+        return;
+      }
+    } else if (!pareceProtocoloAiuacp(busca)) {
+      setErro("Protocolo inválido. Verifique o número (formato AIUACP-2027-XXXXXXXXX).");
       return;
     }
+
     setCarregando(true);
     try {
-      const res = await fetch(`${BASE_PATH}/api/aiuacp/consulta-cadastro/${cpfLimpo}`);
+      const res = await fetch(`${BASE_PATH}/api/aiuacp/consulta-cadastro/${encodeURIComponent(busca)}`);
       const json: ConsultaResposta = await res.json();
       setResultado(json);
       if (!res.ok && !json.found) {
-        setErro("CPF não encontrado.");
+        setErro(comoProtocolo ? "Protocolo não encontrado." : "CPF não encontrado.");
       }
     } catch {
       setErro("Erro ao consultar. Tente novamente em instantes.");
@@ -82,20 +98,20 @@ export default function ConsultaCadastroAiuacpPage() {
       <section className="space-y-6">
         <div className="text-center space-y-2 px-4">
           <h2 className="text-3xl font-bold">Consultar status da inscrição</h2>
-          <p className="text-muted-foreground">Informe o CPF do representante legal para verificar o status da inscrição.</p>
+          <p className="text-muted-foreground">Informe o número de protocolo recebido por e-mail ou o CPF do representante legal para verificar o status da inscrição.</p>
         </div>
 
         <Card className="max-w-2xl mx-auto max-sm:rounded-none">
           <CardContent className="space-y-4 pt-6">
             <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-3 items-end">
               <div className="space-y-2">
-                <Label htmlFor="cpf">CPF do Representante Legal</Label>
+                <Label htmlFor="busca">Protocolo ou CPF do Representante Legal</Label>
                 <Input
-                  id="cpf"
-                  inputMode="numeric"
-                  placeholder="000.000.000-00"
-                  value={formatarCPF(cpfEntrada)}
-                  onChange={(e) => setCpfEntrada(e.target.value)}
+                  id="busca"
+                  placeholder="AIUACP-2027-000000001 ou 000.000.000-00"
+                  value={comoProtocolo ? entrada : formatarCPF(entrada)}
+                  onChange={(e) => setEntrada(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") consultar(); }}
                 />
               </div>
               <Button onClick={consultar} disabled={carregando} className="md:self-end">

@@ -124,6 +124,8 @@ model Candidatura {
     oculto              Boolean       @default(false)
     motivoIndeferimento String?       @db.Text
     rodada              Int           @default(1)
+    // Protocolo único de consulta pública (ex: AIUACP-2027-000000001)
+    protocolo           String?       @unique
     usuarioId           String
     criadoEm           DateTime      @default(now())
     atualizadoEm       DateTime      @default(now()) @updatedAt
@@ -215,6 +217,8 @@ model Eleitor {
     oculto              Boolean  @default(false)
     motivoIndeferimento String?  @db.Text
     usuarioId           String?  @unique
+    // Protocolo único de consulta pública (ex: AIUACP-2027-000000001)
+    protocolo           String?  @unique
     // Cadastro automático de entidade com candidatura homologada (Art. 3º §3º do Edital)
     automatico          Boolean  @default(false)
     criadoEm           DateTime @default(now())
@@ -259,6 +263,14 @@ model OrganizacaoEleitora {
     arquivos Arquivo[]
 
     @@map("organizacoes_eleitoras")
+}
+
+// Contador usado só para gerar o número sequencial do protocolo de cadastro
+// (o auto-incremento do MySQL garante atomicidade mesmo com inserções concorrentes).
+model SequenciaProtocolo {
+    id Int @id @default(autoincrement())
+
+    @@map("sequencia_protocolo")
 }
 
 model Arquivo {

@@ -74,6 +74,9 @@ export default async function CandidaturaAiuacpDetalhe({
         <div className="flex-1">
           <h1 className="text-xl md:text-4xl font-bold">Candidatura AIU-ACP</h1>
           <p className="text-muted-foreground text-sm mt-1">Criada em {fmt(candidatura.criadoEm)}</p>
+          {candidatura.protocolo && (
+            <p className="text-muted-foreground text-sm font-mono">Protocolo: {candidatura.protocolo}</p>
+          )}
         </div>
         <BtnDownloadArquivos
           url={`${BASE_PATH}/api/aiuacp/candidaturas/${candidatura.id}/arquivos-zip`}

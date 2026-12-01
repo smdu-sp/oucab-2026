@@ -93,6 +93,7 @@ export default async function MinhaInscricaoAiuacpPage() {
 
   const isCandidato = !!candidatura;
   const statusAtual = candidatura?.status ?? eleitor?.status ?? "EM_ANALISE";
+  const protocolo = candidatura?.protocolo ?? eleitor?.protocolo ?? null;
 
   return (
     <div className="space-y-6">
@@ -106,6 +107,11 @@ export default async function MinhaInscricaoAiuacpPage() {
               { locale: ptBR }
             )}
           </p>
+          {protocolo && (
+            <p className="text-sm text-muted-foreground">
+              Protocolo: <span className="font-mono font-medium text-foreground">{protocolo}</span>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <EnumBadge info={getInfo(TIPO_INSCRICAO_INFO, isCandidato ? "CANDIDATO" : "ELEITOR")} />

@@ -55,6 +55,9 @@ export default async function EleitorAiuacpDetalhe({
         <div className="flex-1">
           <h1 className="text-xl md:text-4xl font-bold">Eleitor AIU-ACP</h1>
           <p className="text-muted-foreground text-sm mt-1">Criado em {fmt(eleitor.criadoEm)}</p>
+          {eleitor.protocolo && (
+            <p className="text-muted-foreground text-sm font-mono">Protocolo: {eleitor.protocolo}</p>
+          )}
         </div>
         {eleitor.automatico && (
           <span className="text-xs font-medium text-violet-700 bg-violet-100 border border-violet-300 rounded px-2 py-1">

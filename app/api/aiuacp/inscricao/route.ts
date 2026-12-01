@@ -4,8 +4,10 @@ import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { existsSync } from "fs";
 import { gerarSenha, hashSenha } from "@/lib/password";
-import { sendEmail, emailBoasVindasEntidade, emailsDoEnv } from "@/lib/email";
+import { sendEmail, emailBoasVindasEntidade, emailNotificacaoNovoCadastro, emailsDoEnv } from "@/lib/email";
+import { SEGMENTO_AIUACP_INFO, getInfo } from "@/lib/labels";
 import { campoDuplicadoP2002 } from "@/lib/prisma-errors";
+import { gerarProtocoloAiuacp } from "@/lib/protocolo-aiuacp";
 import {
   periodoInscricaoCandidatosAiuacpAberto,
   periodoInscricaoEleitoresAiuacpAberto,
@@ -28,6 +30,32 @@ async function salvarArquivo(arquivo: File, dir: string) {
 
 async function garantirDiretorio(dir: string) {
   if (!existsSync(dir)) await mkdir(dir, { recursive: true });
+}
+
+async function notificarEquipe(dados: {
+  tipoInscricao: "CANDIDATO" | "ELEITOR";
+  protocolo: string | null;
+  razaoSocial: string;
+  cnpj: string;
+  segmento: Segmento;
+  emailEntidade: string;
+  telefone: string | null;
+  repNome: string;
+  adminPath: string;
+}) {
+  const destinatarios = emailsDoEnv("MAIL_BCC_AIUACP");
+  if (!destinatarios) return;
+  const tipo = dados.tipoInscricao === "CANDIDATO" ? "Candidatura" : "Eleitor";
+  await sendEmail({
+    to: destinatarios,
+    subject: `AIU-ACP 2026 — Novo cadastro de ${tipo}${dados.protocolo ? ` (${dados.protocolo})` : ""}`,
+    ...emailNotificacaoNovoCadastro({
+      ...dados,
+      segmentoLabel: getInfo(SEGMENTO_AIUACP_INFO, dados.segmento).label,
+      sistemaLabel: "AIU-ACP 2026",
+      adminUrl: `${process.env.APP_URL ?? ""}${dados.adminPath}`,
+    }),
+  }).catch(console.error);
 }
 
 const CATEGORIA_MAP: Record<string, CategoriaArquivo> = {
@@ -160,8 +188,9 @@ export async function POST(request: NextRequest) {
           data: { tipo: "EXTERNO", nome: razaoSocial, email: emailEntidade, senha: senhaHash, primeiroAcesso: true },
         });
 
+        const protocolo = await gerarProtocoloAiuacp(tx);
         const candidatura = await tx.candidatura.create({
-          data: { tipoInscricao: "CANDIDATO", usuarioId: usuario.id },
+          data: { tipoInscricao: "CANDIDATO", usuarioId: usuario.id, protocolo },
         });
 
         const org = await tx.organizacaoCandidata.create({
@@ -241,15 +270,22 @@ export async function POST(request: NextRequest) {
 
       await sendEmail({
         to: emailEntidade,
-        bcc: emailsDoEnv("MAIL_BCC_AIUACP"),
         subject: "AIU-ACP 2026 — Inscrição de Candidatura recebida",
-        ...emailBoasVindasEntidade({ razaoSocial, cnpj, emailEntidade, senha: senhaPlana, tipoInscricao: "CANDIDATO", sistemaLabel: "AIU-ACP 2026" }),
+        ...emailBoasVindasEntidade({ razaoSocial, cnpj, emailEntidade, senha: senhaPlana, tipoInscricao: "CANDIDATO", sistemaLabel: "AIU-ACP 2026", protocolo: resultado.candidatura.protocolo ?? undefined }),
       }).catch(console.error);
+
+      await notificarEquipe({
+        tipoInscricao: "CANDIDATO",
+        protocolo: resultado.candidatura.protocolo,
+        razaoSocial, cnpj, segmento, emailEntidade, telefone, repNome,
+        adminPath: `/aiuacp/candidaturas/${resultado.candidatura.id}`,
+      });
 
       return NextResponse.json({
         success: true,
         message: "Inscrição de candidatura realizada com sucesso! Verifique o e-mail cadastrado para as credenciais de acesso ao portal.",
         candidaturaId: resultado.candidatura.id,
+        protocolo: resultado.candidatura.protocolo,
       });
     }
 
@@ -293,7 +329,8 @@ export async function POST(request: NextRequest) {
           data: { tipo: "EXTERNO", nome: razaoSocial, email: emailEntidade, senha: senhaHash, primeiroAcesso: true },
         });
 
-        const eleitor = await tx.eleitor.create({ data: { usuarioId: usuario.id } });
+        const protocolo = await gerarProtocoloAiuacp(tx);
+        const eleitor = await tx.eleitor.create({ data: { usuarioId: usuario.id, protocolo } });
 
         const org = await tx.organizacaoEleitora.create({
           data: {
@@ -328,15 +365,22 @@ export async function POST(request: NextRequest) {
 
       await sendEmail({
         to: emailEntidade,
-        bcc: emailsDoEnv("MAIL_BCC_AIUACP"),
         subject: "AIU-ACP 2026 — Inscrição de Eleitor recebida",
-        ...emailBoasVindasEntidade({ razaoSocial, cnpj, emailEntidade, senha: senhaPlana, tipoInscricao: "ELEITOR", sistemaLabel: "AIU-ACP 2026" }),
+        ...emailBoasVindasEntidade({ razaoSocial, cnpj, emailEntidade, senha: senhaPlana, tipoInscricao: "ELEITOR", sistemaLabel: "AIU-ACP 2026", protocolo: resultado.eleitor.protocolo ?? undefined }),
       }).catch(console.error);
+
+      await notificarEquipe({
+        tipoInscricao: "ELEITOR",
+        protocolo: resultado.eleitor.protocolo,
+        razaoSocial, cnpj, segmento, emailEntidade, telefone, repNome,
+        adminPath: `/aiuacp/eleitores/${resultado.eleitor.id}`,
+      });
 
       return NextResponse.json({
         success: true,
         message: "Inscrição de eleitor realizada com sucesso! Verifique o e-mail cadastrado para as credenciais de acesso ao portal.",
         eleitorId: resultado.eleitor.id,
+        protocolo: resultado.eleitor.protocolo,
       });
     }
 

@@ -486,6 +486,7 @@ export function emailBoasVindasEntidade({
   tipoInscricao,
   sistemaLabel,
   portalUrl,
+  protocolo,
 }: {
   razaoSocial: string;
   cnpj: string;
@@ -494,6 +495,7 @@ export function emailBoasVindasEntidade({
   tipoInscricao: "CANDIDATO" | "ELEITOR";
   sistemaLabel: string;
   portalUrl?: string;
+  protocolo?: string;
 }) {
   const id = resolveIdentidade(sistemaLabel);
   const loginUrl = portalUrl ?? id.portalUrl;
@@ -504,6 +506,12 @@ export function emailBoasVindasEntidade({
   const body = `
     ${titulo(`Inscrição de ${tipoTitulo} recebida!`)}
     ${paragrafo(`Olá, <strong>${razaoSocial}</strong>! A inscrição de ${tipoLabel} da sua entidade foi recebida com sucesso e será analisada pela Comissão Eleitoral. Você receberá um e-mail com o resultado da análise.`)}
+
+    ${protocolo ? `
+    <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:${id.cor};text-transform:uppercase;letter-spacing:0.6px;">Protocolo de consulta</p>
+    ${credenciaisBox([{ label: "Protocolo", valor: protocolo }])}
+    ${paragrafo("Guarde esse número: ele pode ser usado para consultar o status da inscrição a qualquer momento.")}
+    ` : ""}
 
     <p style="margin:0 0 6px;font-size:13px;font-weight:600;color:${id.cor};text-transform:uppercase;letter-spacing:0.6px;">Credenciais de acesso ao portal</p>
     ${credenciaisBox([
@@ -522,7 +530,65 @@ export function emailBoasVindasEntidade({
   `;
 
   const html = baseLayout({ id, body });
-  const text = `Olá, ${razaoSocial}!\n\nInscrição de ${tipoLabel} recebida com sucesso.\n\nCNPJ: ${cnpjFormatado}\nE-mail: ${emailEntidade}\nSenha provisória: ${senha}\n\nTroque sua senha no primeiro acesso.\n\nPortal: ${loginUrl}`;
+  const protocoloTexto = protocolo ? `\nProtocolo de consulta: ${protocolo}` : "";
+  const text = `Olá, ${razaoSocial}!\n\nInscrição de ${tipoLabel} recebida com sucesso.${protocoloTexto}\n\nCNPJ: ${cnpjFormatado}\nE-mail: ${emailEntidade}\nSenha provisória: ${senha}\n\nTroque sua senha no primeiro acesso.\n\nPortal: ${loginUrl}`;
+
+  return { html, text };
+}
+
+// ---------------------------------------------------------------------------
+// 6. Aviso interno de novo cadastro (equipe — sem credenciais do inscrito)
+// ---------------------------------------------------------------------------
+
+export function emailNotificacaoNovoCadastro({
+  tipoInscricao,
+  protocolo,
+  razaoSocial,
+  cnpj,
+  segmentoLabel,
+  emailEntidade,
+  telefone,
+  repNome,
+  sistemaLabel,
+  adminUrl,
+}: {
+  tipoInscricao: "CANDIDATO" | "ELEITOR";
+  protocolo?: string | null;
+  razaoSocial: string;
+  cnpj: string;
+  segmentoLabel: string;
+  emailEntidade: string;
+  telefone?: string | null;
+  repNome: string;
+  sistemaLabel: string;
+  adminUrl: string;
+}) {
+  const id = resolveIdentidade(sistemaLabel);
+  const tipoTitulo = tipoInscricao === "CANDIDATO" ? "Candidatura" : "Eleitor";
+  const cnpjFormatado = cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  const dataHora = new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+  const linhas = [
+    ...(protocolo ? [{ label: "Protocolo", valor: protocolo }] : []),
+    { label: "Tipo", valor: tipoTitulo },
+    { label: "Entidade", valor: razaoSocial },
+    { label: "CNPJ", valor: cnpjFormatado },
+    { label: "Segmento", valor: segmentoLabel },
+    { label: "Representante legal", valor: repNome },
+    { label: "E-mail", valor: emailEntidade },
+    ...(telefone ? [{ label: "Telefone", valor: telefone }] : []),
+    { label: "Recebido em", valor: dataHora },
+  ];
+
+  const body = `
+    ${titulo(`Novo cadastro de ${tipoTitulo}`)}
+    ${paragrafo(`Uma nova inscrição de <strong>${tipoTitulo.toLowerCase()}</strong> foi recebida no <strong>${id.label}</strong> e está aguardando análise.`)}
+    ${credenciaisBox(linhas)}
+    ${btnCTA(adminUrl, "Ver inscrição", id.cor)}
+  `;
+
+  const html = baseLayout({ id, body });
+  const text = `Novo cadastro de ${tipoTitulo} no ${id.label}.\n\n${linhas.map((l) => `${l.label}: ${l.valor}`).join("\n")}\n\nVer inscrição: ${adminUrl}`;
 
   return { html, text };
 }
