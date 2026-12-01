@@ -53,6 +53,7 @@ export const authConfig = {
             permissao: buscarUsuario.permissao ?? undefined,
             avatar: buscarUsuario.avatar || undefined,
             status: buscarUsuario.status,
+            primeiroAcesso: buscarUsuario.primeiroAcesso,
             tipo: buscarUsuario.tipo === "INTERNO" ? ("admin" as const) : ("externo" as const),
           };
         }

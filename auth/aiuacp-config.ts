@@ -49,6 +49,7 @@ export const authAiuacpConfig = {
             login: buscarUsuario.login || undefined,
             permissao: buscarUsuario.permissao ?? undefined,
             status: buscarUsuario.status,
+            primeiroAcesso: buscarUsuario.primeiroAcesso,
             tipo: buscarUsuario.tipo === "INTERNO" ? ("admin" as const) : ("externo" as const),
           };
         }
