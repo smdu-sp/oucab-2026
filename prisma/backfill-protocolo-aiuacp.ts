@@ -30,7 +30,7 @@ async function main() {
 
   console.log(`[backfill-protocolo-aiuacp] ${pendentes.length} cadastro(s) sem protocolo ou com protocolo sequencial.`);
 
-  const consultaUrl = `${process.env.APP_URL ?? ""}/aiuacp/consulta-cadastro`;
+  const consultaUrl = `${process.env.APP_URL ?? ""}/aiuacp/consulta`;
 
   for (const item of pendentes) {
     const protocolo = await gerarProtocoloAiuacp();

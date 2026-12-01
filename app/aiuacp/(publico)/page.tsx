@@ -69,7 +69,7 @@ export default function AiuacpHome() {
           )}
 
           <Button variant="outline" size="lg" className="text-lg px-8" asChild>
-            <Link href="/aiuacp/consulta-cadastro">
+            <Link href="/aiuacp/consulta">
               Consultar Inscrição
               <Search className="ml-2 h-5 w-5" />
             </Link>
