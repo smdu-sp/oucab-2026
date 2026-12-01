@@ -1,24 +1,31 @@
 import { dbAiuacp as db } from "../lib/prisma-aiuacp";
 import { gerarProtocoloAiuacp } from "../lib/protocolo-aiuacp";
 
-// Gera protocolo pros cadastros feitos antes da introdução desse campo.
-// Idempotente: só afeta registros com protocolo ainda nulo.
+// Garante protocolo aleatório em todo cadastro:
+// - gera para quem ainda não tem (cadastros anteriores ao campo);
+// - troca os gerados pela versão sequencial antiga. Esses vinham de um
+//   contador que começava em 1, então nunca passam do total de cadastros —
+//   um número aleatório só cairia nessa faixa com chance desprezível.
+// Idempotente: rodar de novo não altera nada.
 async function main() {
-  const candidaturas = await db.candidatura.findMany({
-    where: { protocolo: null },
-    select: { id: true, criadoEm: true },
-  });
-  const eleitores = await db.eleitor.findMany({
-    where: { protocolo: null },
-    select: { id: true, criadoEm: true },
-  });
+  const [candidaturas, eleitores] = await Promise.all([
+    db.candidatura.findMany({ select: { id: true, protocolo: true } }),
+    db.eleitor.findMany({ select: { id: true, protocolo: true } }),
+  ]);
+  const total = candidaturas.length + eleitores.length;
+
+  const precisaGerar = (protocolo: string | null) => {
+    if (!protocolo) return true;
+    const numero = Number(protocolo.split("-").pop());
+    return numero <= total;
+  };
 
   const pendentes = [
-    ...candidaturas.map((c) => ({ tipo: "candidatura" as const, id: c.id, criadoEm: c.criadoEm })),
-    ...eleitores.map((e) => ({ tipo: "eleitor" as const, id: e.id, criadoEm: e.criadoEm })),
-  ].sort((a, b) => a.criadoEm.getTime() - b.criadoEm.getTime());
+    ...candidaturas.filter((c) => precisaGerar(c.protocolo)).map((c) => ({ tipo: "candidatura" as const, ...c })),
+    ...eleitores.filter((e) => precisaGerar(e.protocolo)).map((e) => ({ tipo: "eleitor" as const, ...e })),
+  ];
 
-  console.log(`[backfill-protocolo-aiuacp] ${pendentes.length} cadastro(s) sem protocolo encontrados.`);
+  console.log(`[backfill-protocolo-aiuacp] ${pendentes.length} cadastro(s) sem protocolo ou com protocolo sequencial.`);
 
   for (const item of pendentes) {
     const protocolo = await gerarProtocoloAiuacp();
@@ -27,7 +34,7 @@ async function main() {
     } else {
       await db.eleitor.update({ where: { id: item.id }, data: { protocolo } });
     }
-    console.log(`[backfill-protocolo-aiuacp] ${item.tipo} ${item.id} -> ${protocolo}`);
+    console.log(`[backfill-protocolo-aiuacp] ${item.tipo} ${item.id}: ${item.protocolo ?? "(sem)"} -> ${protocolo}`);
   }
 
   console.log("[backfill-protocolo-aiuacp] Concluído.");
