@@ -4,7 +4,7 @@ import Link from "next/link";
 import nextDynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Info, AlertTriangle } from "lucide-react";
+import { ArrowRight, Info, AlertTriangle, Search } from "lucide-react";
 import {
   periodoInscricaoCandidatosAiuacpAberto,
   periodoInscricaoEleitoresAiuacpAberto,
@@ -69,12 +69,22 @@ export default function AiuacpHome() {
           )}
 
           <Button variant="outline" size="lg" className="text-lg px-8" asChild>
+            <Link href="/aiuacp/consulta-cadastro">
+              Consultar Inscrição
+              <Search className="ml-2 h-5 w-5" />
+            </Link>
+          </Button>
+
+          <Button variant="outline" size="lg" className="text-lg px-8" asChild>
             <Link href="/aiuacp/edital/001">
               Saiba Mais
               <Info className="ml-2 h-5 w-5" />
             </Link>
           </Button>
         </div>
+        <p className="text-sm text-muted-foreground">
+          Já se inscreveu? Consulte o status com o número de protocolo recebido por e-mail ou o CPF do representante legal.
+        </p>
       </section>
 
       <Card className="rounded-none md:rounded-md">
