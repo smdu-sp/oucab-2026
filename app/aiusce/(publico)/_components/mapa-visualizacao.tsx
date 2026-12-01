@@ -16,6 +16,7 @@ import GeoJSON from "ol/format/GeoJSON";
 import { union } from "@turf/union";
 import { featureCollection, feature as turfFeature } from "@turf/helpers";
 import type { Polygon, MultiPolygon, Feature as GeoJSONFeature } from "geojson";
+import { constrainMapViewToSources } from "@/lib/utils/map-view-constraint";
 
 interface MapaVisualizacaoProps {
   className?: string;
@@ -107,27 +108,33 @@ const MapaVisualizacaoAiusce: React.FC<MapaVisualizacaoProps> = ({
 
     map.getControls().clear();
 
-    // Perímetro expandido
-    loadLayer(
-      perimetroLayer,
-      "perimetro_expandido",
-      new Style({
-        fill: new Fill({ color: "rgba(59, 130, 246, 0.2)" }),
-        stroke: new Stroke({ color: "rgba(59, 130, 246, 0.8)", width: 2 }),
-      }),
-      false
-    );
-
-    // Perímetro de adesão — shapes fundidos em área única
-    loadLayer(
-      adesaoLayer,
-      "perimetro_adesao",
-      new Style({
-        fill: new Fill({ color: "rgba(16, 185, 129, 0.3)" }),
-        stroke: new Stroke({ color: "rgba(16, 185, 129, 0.9)", width: 2 }),
-      }),
-      true
-    );
+    Promise.all([
+      // Perímetro expandido
+      loadLayer(
+        perimetroLayer,
+        "perimetro_expandido",
+        new Style({
+          fill: new Fill({ color: "rgba(59, 130, 246, 0.2)" }),
+          stroke: new Stroke({ color: "rgba(59, 130, 246, 0.8)", width: 2 }),
+        }),
+        false
+      ),
+      // Perímetro de adesão — shapes fundidos em área única
+      loadLayer(
+        adesaoLayer,
+        "perimetro_adesao",
+        new Style({
+          fill: new Fill({ color: "rgba(16, 185, 129, 0.3)" }),
+          stroke: new Stroke({ color: "rgba(16, 185, 129, 0.9)", width: 2 }),
+        }),
+        true
+      ),
+    ]).then(() => {
+      constrainMapViewToSources(map, [
+        perimetroLayer.getSource()!,
+        adesaoLayer.getSource()!,
+      ]);
+    });
 
     mapInstanceRef.current = map;
 

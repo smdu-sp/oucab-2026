@@ -31,8 +31,23 @@ export const SEGMENTO_INFO: Record<string, LabelInfo> = {
 export const SEGMENTO_AIUVL_INFO: Record<string, LabelInfo> = {
   ONG:                { label: "Organização Não Governamental",       className: "bg-pink-100 text-pink-800 border-pink-300" },
   ASSOCIACAO_BAIRRO:  { label: "Associação de Bairro",                className: "bg-blue-100 text-blue-800 border-blue-300" },
-  ENTIDADE_ACADEMICA: { label: "Entidade Acadêmica / Pesquisa",       className: "bg-violet-100 text-violet-800 border-violet-300" },
+  ENTIDADE_ACADEMICA: { label: "Entidade Acadêmica / Ensino / Pesquisa",       className: "bg-violet-100 text-violet-800 border-violet-300" },
   REP_EMPRESARIAL:    { label: "Setor Empresarial",                   className: "bg-amber-100 text-amber-800 border-amber-300" },
+};
+
+export const SEGMENTO_AIUACP_INFO: Record<string, LabelInfo> = {
+  ENTIDADE_ACADEMICA: { label: "Entidade Acadêmica / Ensino / Pesquisa",       className: "bg-violet-100 text-violet-800 border-violet-300" },
+  REP_EMPRESARIAL:    { label: "Setor Empresarial",                   className: "bg-amber-100 text-amber-800 border-amber-300" },
+  MOVIMENTO_MORADIA:  { label: "Movimento de Moradia",                className: "bg-pink-100 text-pink-800 border-pink-300" },
+  ASSOCIACAO_BAIRRO:  { label: "Associação de Bairro",                className: "bg-blue-100 text-blue-800 border-blue-300" },
+};
+
+export const COMPROVACAO_ATUACAO_AIUACP_LABEL: Record<string, string> = {
+  COMPROVANTE_ENDERECO:   "Comprovante de endereço da sede no perímetro",
+  ATAS_REUNIOES:          "Atas de Reuniões dos Projetos",
+  RELATORIOS_EXECUCAO:    "Relatórios de Execução/Acompanhamento dos Projetos",
+  REGISTROS_FOTOGRAFICOS: "Registros Fotográficos dos Projetos",
+  OUTROS:                 "Outros documentos que comprovem a efetiva realização de projetos no território da AIU-ACP",
 };
 
 export const TIPO_CANDIDATO_INFO: Record<string, LabelInfo> = {

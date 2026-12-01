@@ -22,7 +22,7 @@ const opcoes: { valor: SegmentoAiuvl; label: string; descricao: string; icone: R
   },
   {
     valor: "ENTIDADE_ACADEMICA",
-    label: "Entidade Acadêmica / Pesquisa",
+    label: "Entidade Acadêmica / Ensino / Pesquisa",
     descricao: "Entidades acadêmicas ou de pesquisa com atuação em questões urbanas e ambientais com atuação na região do Projeto de Intervenção Urbana Vila Leopoldina-Villa Lobos (PIU-VL)",
     icone: GraduationCap,
   },

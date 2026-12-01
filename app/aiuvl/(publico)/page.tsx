@@ -30,7 +30,7 @@ const ANEXOS = [
 const SEGMENTO_LABELS: Record<string, string> = {
   ONG: "Organização Não Governamental",
   ASSOCIACAO_BAIRRO: "Associação de Bairro",
-  ENTIDADE_ACADEMICA: "Entidade Acadêmica / Pesquisa",
+  ENTIDADE_ACADEMICA: "Entidade Acadêmica / Ensino / Pesquisa",
   REP_EMPRESARIAL: "Setor Empresarial",
 };
 

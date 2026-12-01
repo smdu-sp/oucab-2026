@@ -12,6 +12,10 @@ interface Props {
   prazoAiuvlCandidatosISO?: string;
   inicioAiuvlEleitoresISO?: string;
   prazoAiuvlEleitoresISO?: string;
+  inicioAiuacpCandidatosISO?: string;
+  prazoAiuacpCandidatosISO?: string;
+  inicioAiuacpEleitoresISO?: string;
+  prazoAiuacpEleitoresISO?: string;
 }
 
 function formatComOffset(date: Date, offsetMinutes: number): string {
@@ -38,6 +42,10 @@ export default function RelogioServidor({
   prazoAiuvlCandidatosISO,
   inicioAiuvlEleitoresISO,
   prazoAiuvlEleitoresISO,
+  inicioAiuacpCandidatosISO,
+  prazoAiuacpCandidatosISO,
+  inicioAiuacpEleitoresISO,
+  prazoAiuacpEleitoresISO,
 }: Props) {
   const [delta] = useState(() => new Date(serverTimeISO).getTime() - Date.now());
   const [agora, setAgora] = useState(() => new Date(Date.now() + delta));
@@ -87,6 +95,12 @@ export default function RelogioServidor({
   const aiusceAberta = agora < prazoAiusce;
   const aiuvlCandAberta = inicioAiuvlCand && prazoAiuvlCand ? agora >= inicioAiuvlCand && agora <= prazoAiuvlCand : false;
   const aiuvlEleitAberta = inicioAiuvlEleit && prazoAiuvlEleit ? agora >= inicioAiuvlEleit && agora <= prazoAiuvlEleit : false;
+  const inicioAiuacpCand = inicioAiuacpCandidatosISO ? new Date(inicioAiuacpCandidatosISO) : null;
+  const prazoAiuacpCand = prazoAiuacpCandidatosISO ? new Date(prazoAiuacpCandidatosISO) : null;
+  const inicioAiuacpEleit = inicioAiuacpEleitoresISO ? new Date(inicioAiuacpEleitoresISO) : null;
+  const prazoAiuacpEleit = prazoAiuacpEleitoresISO ? new Date(prazoAiuacpEleitoresISO) : null;
+  const aiuacpCandAberta = inicioAiuacpCand && prazoAiuacpCand ? agora >= inicioAiuacpCand && agora <= prazoAiuacpCand : false;
+  const aiuacpEleitAberta = inicioAiuacpEleit && prazoAiuacpEleit ? agora >= inicioAiuacpEleit && agora <= prazoAiuacpEleit : false;
 
   const posStyle = pos
     ? { top: pos.y, left: pos.x, bottom: "auto", right: "auto" }
@@ -178,6 +192,46 @@ export default function RelogioServidor({
                 {prazoAiuvlEleit && (
                   <div className="font-mono text-[10px]">
                     fim: {formatComOffset(prazoAiuvlEleit, serverTzOffsetMinutes)}
+                  </div>
+                )}
+              </>
+            )}
+            {(inicioAiuacpCand || prazoAiuacpCand) && (
+              <>
+                <div className="flex justify-between gap-3 pt-0.5">
+                  <span>AIU-ACP Candidatos:</span>
+                  <span className={aiuacpCandAberta ? "text-green-600 font-medium" : agora < (inicioAiuacpCand ?? prazoAiuacpCand!) ? "text-yellow-500 font-medium" : "text-red-500 font-medium"}>
+                    {aiuacpCandAberta ? "aberto" : agora < (inicioAiuacpCand ?? prazoAiuacpCand!) ? "em breve" : "encerrado"}
+                  </span>
+                </div>
+                {inicioAiuacpCand && (
+                  <div className="font-mono text-[10px]">
+                    início: {formatComOffset(inicioAiuacpCand, serverTzOffsetMinutes)}
+                  </div>
+                )}
+                {prazoAiuacpCand && (
+                  <div className="font-mono text-[10px]">
+                    fim: {formatComOffset(prazoAiuacpCand, serverTzOffsetMinutes)}
+                  </div>
+                )}
+              </>
+            )}
+            {(inicioAiuacpEleit || prazoAiuacpEleit) && (
+              <>
+                <div className="flex justify-between gap-3 pt-0.5">
+                  <span>AIU-ACP Eleitores:</span>
+                  <span className={aiuacpEleitAberta ? "text-green-600 font-medium" : agora < (inicioAiuacpEleit ?? prazoAiuacpEleit!) ? "text-yellow-500 font-medium" : "text-red-500 font-medium"}>
+                    {aiuacpEleitAberta ? "aberto" : agora < (inicioAiuacpEleit ?? prazoAiuacpEleit!) ? "em breve" : "encerrado"}
+                  </span>
+                </div>
+                {inicioAiuacpEleit && (
+                  <div className="font-mono text-[10px]">
+                    início: {formatComOffset(inicioAiuacpEleit, serverTzOffsetMinutes)}
+                  </div>
+                )}
+                {prazoAiuacpEleit && (
+                  <div className="font-mono text-[10px]">
+                    fim: {formatComOffset(prazoAiuacpEleit, serverTzOffsetMinutes)}
                   </div>
                 )}
               </>

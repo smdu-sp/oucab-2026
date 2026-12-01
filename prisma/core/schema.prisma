@@ -1,0 +1,37 @@
+generator client {
+    provider      = "prisma-client-js"
+    output        = "../../lib/generated/core"
+    binaryTargets = ["native"]
+}
+
+datasource db {
+    provider = "mysql"
+    url      = env("DATABASE_URL_CORE")
+}
+
+// Liga/desliga o acesso público (home, login, portal, admin) de cada entidade
+// eleitoral, sem precisar remover código ou redeployar. Lido por
+// lib/core/entidade-ativa.ts no layout de topo de cada entidade.
+model EntidadeEleitoral {
+    id           String   @id @default(uuid())
+    slug         String   @unique
+    nome         String
+    ativa        Boolean  @default(true)
+    criadoEm     DateTime @default(now())
+    atualizadoEm DateTime @default(now()) @updatedAt
+
+    @@map("entidades_eleitorais")
+}
+
+// Autentica via LDAP/AD da prefeitura (auth.smul), igual ao tipo INTERNO das
+// demais entidades — não armazena senha local.
+model AdminGeral {
+    id           String   @id @default(uuid())
+    nome         String
+    login        String   @unique
+    email        String   @unique
+    criadoEm     DateTime @default(now())
+    atualizadoEm DateTime @default(now()) @updatedAt
+
+    @@map("admins_gerais")
+}

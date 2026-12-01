@@ -17,6 +17,7 @@ import { union } from "@turf/union";
 import { featureCollection, feature as turfFeature } from "@turf/helpers";
 import type { Polygon, MultiPolygon, Feature as GeoJSONFeature } from "geojson";
 import { BASE_PATH } from "@/lib/config";
+import { constrainMapViewToSources } from "@/lib/utils/map-view-constraint";
 
 interface MapaVisualizacaoProps {
   className?: string;
@@ -108,27 +109,33 @@ const MapaVisualizacao: React.FC<MapaVisualizacaoProps> = ({
 
     map.getControls().clear();
 
-    // Perímetro expandido — exibido separadamente, sem união
-    loadLayer(
-      expandidoLayer,
-      "perimetro_expandido",
-      new Style({
-        fill: new Fill({ color: "rgba(59, 130, 246, 0.2)" }),
-        stroke: new Stroke({ color: "rgba(59, 130, 246, 0.8)", width: 2 }),
-      }),
-      false
-    );
-
-    // Perímetro de adesão — shapes fundidos em área única (sem linhas internas)
-    loadLayer(
-      adesaoLayer,
-      "perimetro_adesao",
-      new Style({
-        fill: new Fill({ color: "rgba(128, 71, 155, 0.35)" }),
-        stroke: new Stroke({ color: "rgba(128, 71, 155, 0.9)", width: 2 }),
-      }),
-      true
-    );
+    Promise.all([
+      // Perímetro expandido — exibido separadamente, sem união
+      loadLayer(
+        expandidoLayer,
+        "perimetro_expandido",
+        new Style({
+          fill: new Fill({ color: "rgba(59, 130, 246, 0.2)" }),
+          stroke: new Stroke({ color: "rgba(59, 130, 246, 0.8)", width: 2 }),
+        }),
+        false
+      ),
+      // Perímetro de adesão — shapes fundidos em área única (sem linhas internas)
+      loadLayer(
+        adesaoLayer,
+        "perimetro_adesao",
+        new Style({
+          fill: new Fill({ color: "rgba(128, 71, 155, 0.35)" }),
+          stroke: new Stroke({ color: "rgba(128, 71, 155, 0.9)", width: 2 }),
+        }),
+        true
+      ),
+    ]).then(() => {
+      constrainMapViewToSources(map, [
+        expandidoLayer.getSource()!,
+        adesaoLayer.getSource()!,
+      ]);
+    });
 
     mapInstanceRef.current = map;
 

@@ -190,3 +190,78 @@ export function segmentoHabilitadoReinscricaoAiuvl(segmento: string): boolean {
   if (AIUVL_REABERTURA_SEGMENTOS.length === 0) return false;
   return AIUVL_REABERTURA_SEGMENTOS.includes(segmento);
 }
+
+// --- AIUACP ---
+// Datas do Edital nº 001/2026/SPUrbanismo/AIU-ACP:
+// candidatos 01/12/2026 a 15/01/2027; eleitores 01/12/2026 a 16/02/2027.
+export const INICIO_INSCRICAO_AIUACP_CANDIDATOS = new Date(
+  process.env.INICIO_INSCRICAO_AIUACP_CANDIDATOS ?? "2026-12-01T03:00:00.000Z"
+);
+export const PRAZO_INSCRICAO_AIUACP_CANDIDATOS = new Date(
+  process.env.PRAZO_INSCRICAO_AIUACP_CANDIDATOS ?? "2027-01-16T02:59:59.999Z"
+);
+
+export const INICIO_INSCRICAO_AIUACP_ELEITORES = new Date(
+  process.env.INICIO_INSCRICAO_AIUACP_ELEITORES ?? "2026-12-01T03:00:00.000Z"
+);
+export const PRAZO_INSCRICAO_AIUACP_ELEITORES = new Date(
+  process.env.PRAZO_INSCRICAO_AIUACP_ELEITORES ?? "2027-02-17T02:59:59.999Z"
+);
+
+export function prazoCandidatosAiuacpEncerrado(): boolean {
+  return new Date() > PRAZO_INSCRICAO_AIUACP_CANDIDATOS;
+}
+
+export function prazoEleitoresAiuacpEncerrado(): boolean {
+  return new Date() > PRAZO_INSCRICAO_AIUACP_ELEITORES;
+}
+
+export function periodoInscricaoCandidatosAiuacpAberto(): boolean {
+  const agora = new Date();
+  return agora >= INICIO_INSCRICAO_AIUACP_CANDIDATOS && agora <= PRAZO_INSCRICAO_AIUACP_CANDIDATOS;
+}
+
+export function periodoInscricaoEleitoresAiuacpAberto(): boolean {
+  const agora = new Date();
+  return agora >= INICIO_INSCRICAO_AIUACP_ELEITORES && agora <= PRAZO_INSCRICAO_AIUACP_ELEITORES;
+}
+
+// Janela para envio de documentação complementar a pedido da Comissão Eleitoral (Art. 9º, §2º do Edital).
+// Sem data fixa no edital — ajustável via env quando a Comissão abrir o prazo.
+export const DOC_COMPLEMENTAR_INICIO_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_INICIO_AIUACP ?? "2027-01-16T00:00:00.000Z"
+);
+export const DOC_COMPLEMENTAR_FIM_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_FIM_AIUACP ?? "2027-01-30T23:59:59.999Z"
+);
+
+export function periodoDocComplementarAbertoAiuacp(): boolean {
+  const agora = new Date();
+  return agora >= DOC_COMPLEMENTAR_INICIO_AIUACP && agora <= DOC_COMPLEMENTAR_FIM_AIUACP;
+}
+
+export const DOC_COMPLEMENTAR_ELEITOR_INICIO_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_ELEITOR_INICIO_AIUACP ?? "2027-02-17T00:00:00.000Z"
+);
+export const DOC_COMPLEMENTAR_ELEITOR_FIM_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_ELEITOR_FIM_AIUACP ?? "2027-03-03T23:59:59.999Z"
+);
+
+export function periodoDocComplementarEleitorAbertoAiuacp(): boolean {
+  const agora = new Date();
+  return agora >= DOC_COMPLEMENTAR_ELEITOR_INICIO_AIUACP && agora <= DOC_COMPLEMENTAR_ELEITOR_FIM_AIUACP;
+}
+
+// Reservado para uma eventual reabertura de inscrições (rodada 2); sem uso até lá.
+export const DOC_COMPLEMENTAR_RODADA2_INICIO_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_RODADA2_INICIO_AIUACP ?? "2027-01-16T00:00:00.000Z"
+);
+export const DOC_COMPLEMENTAR_RODADA2_FIM_AIUACP = new Date(
+  process.env.PRAZO_DOC_COMPLEMENTAR_RODADA2_FIM_AIUACP ?? "2027-01-30T23:59:59.999Z"
+);
+
+export function periodoDocComplementarRodada2AbertoAiuacp(): boolean {
+  const agora = new Date();
+  return agora >= DOC_COMPLEMENTAR_RODADA2_INICIO_AIUACP && agora <= DOC_COMPLEMENTAR_RODADA2_FIM_AIUACP;
+}
+

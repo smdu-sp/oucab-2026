@@ -1,6 +1,13 @@
 const MAIL_SERVER = process.env.MAIL_SERVER ?? "http://localhost:3501";
 const MAIL_FROM = process.env.MAIL_FROM ?? "noreply@oucab.prefeitura.sp.gov.br";
 
+// Lê uma variável de ambiente com e-mails separados por vírgula (ex: MAIL_BCC_AIUACP),
+// usada por cada entidade para passar seu próprio `bcc` ao chamar sendEmail.
+export function emailsDoEnv(nomeVar: string): string[] | undefined {
+  const lista = process.env[nomeVar]?.split(",").map((e) => e.trim()).filter(Boolean);
+  return lista && lista.length > 0 ? lista : undefined;
+}
+
 interface SendEmailOptions {
   to: string | string[];
   subject: string;
@@ -69,10 +76,22 @@ export function identidadeAiuvl(): SistemaIdentidade {
   };
 }
 
+export function identidadeAiuacp(): SistemaIdentidade {
+  const base = process.env.APP_URL ?? "";
+  return {
+    label: "AIU-ACP 2026",
+    nomeCompleto: "Área de Intervenção Urbana do Arco Pinheiros",
+    logoUrl: `${base}/aiuacp/logo_escuro.png`,
+    portalUrl: `${base}/aiuacp/login`,
+    cor: "#7c3aed",
+  };
+}
+
 function resolveIdentidade(sistemaLabel: string): SistemaIdentidade {
   const label = sistemaLabel.toUpperCase();
   if (label.includes("AIUSCE")) return identidadeAiusce();
   if (label.includes("AIU-VL") || label.includes("AIUVL")) return identidadeAiuvl();
+  if (label.includes("AIU-ACP") || label.includes("AIUACP")) return identidadeAiuacp();
   return identidadeOucab();
 }
 

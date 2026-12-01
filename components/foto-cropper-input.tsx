@@ -7,11 +7,17 @@ import { Upload, Check, Trash2, RefreshCw } from "lucide-react";
 const ASPECT = 3 / 4; // proporção 3×4 (largura/altura)
 const CANVAS_MAX_W = 580;
 const CANVAS_MAX_H = 430;
-const HANDLE_SIZE = 14;
+const HANDLE_SIZE = 16;
+const HANDLE_HIT = HANDLE_SIZE + 12;
+const MIN_CROP_W = 60;
 const OUTPUT_W = 480;
 const OUTPUT_H = 640;
 
 interface Rect { x: number; y: number; w: number; h: number; }
+
+type Corner = "tl" | "tr" | "bl" | "br";
+const CORNERS: Corner[] = ["tl", "tr", "bl", "br"];
+const CORNER_CURSOR: Record<Corner, string> = { tl: "nwse-resize", br: "nwse-resize", tr: "nesw-resize", bl: "nesw-resize" };
 
 interface FotoCropperInputProps {
   value: File | null | undefined;
@@ -29,7 +35,7 @@ export function FotoCropperInput({ value, onChange, error }: FotoCropperInputPro
   const imgRef = useRef<HTMLImageElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cropRef = useRef<Rect>({ x: 0, y: 0, w: 0, h: 0 });
-  const dragRef = useRef<null | { mode: "move" | "resize"; ox: number; oy: number; startRect: Rect }>(null);
+  const dragRef = useRef<null | { mode: "move"; ox: number; oy: number; startRect: Rect } | { mode: "resize"; corner: Corner }>(null);
 
   // URL de preview para o estado "done"
   useEffect(() => {
@@ -129,10 +135,15 @@ export function FotoCropperInput({ value, onChange, error }: FotoCropperInputPro
       ctx.beginPath(); ctx.moveTo(cx, cy + dy * m); ctx.lineTo(cx, cy); ctx.lineTo(cx + dx * m, cy); ctx.stroke();
     }
 
-    // Alça de redimensionamento (canto inferior direito)
+    // Alças de redimensionamento (um em cada canto)
     const hs = HANDLE_SIZE;
-    ctx.fillStyle = "white";
-    ctx.fillRect(x + w - hs / 2, y + h - hs / 2, hs, hs);
+    for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
+      ctx.fillStyle = "white";
+      ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
+      ctx.strokeStyle = "rgba(0,0,0,0.4)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+    }
   }, [canvasSize]);
 
   useEffect(() => { render(); }, [render, crop]);
@@ -145,20 +156,51 @@ export function FotoCropperInput({ value, onChange, error }: FotoCropperInputPro
     };
   };
 
-  const hitTest = (mx: number, my: number) => {
+  const hitTest = (mx: number, my: number): { mode: "resize"; corner: Corner } | { mode: "move" } | null => {
     const { x, y, w, h } = cropRef.current;
-    const ht = HANDLE_SIZE + 6;
-    if (Math.abs(mx - (x + w)) < ht && Math.abs(my - (y + h)) < ht) return "resize";
-    if (mx >= x && mx <= x + w && my >= y && my <= y + h) return "move";
+    for (const corner of CORNERS) {
+      const hx = corner === "tl" || corner === "bl" ? x : x + w;
+      const hy = corner === "tl" || corner === "tr" ? y : y + h;
+      if (Math.abs(mx - hx) < HANDLE_HIT && Math.abs(my - hy) < HANDLE_HIT) return { mode: "resize", corner };
+    }
+    if (mx >= x && mx <= x + w && my >= y && my <= y + h) return { mode: "move" };
     return null;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const { mx, my } = getCanvasXY(e);
-    const mode = hitTest(mx, my);
-    if (!mode) return;
+    const hit = hitTest(mx, my);
+    if (!hit) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { mode, ox: mx, oy: my, startRect: { ...cropRef.current } };
+    dragRef.current = hit.mode === "move"
+      ? { mode: "move", ox: mx, oy: my, startRect: { ...cropRef.current } }
+      : { mode: "resize", corner: hit.corner };
+  };
+
+  // Redimensiona ancorado no canto oposto ao que está sendo arrastado, sempre
+  // preservando a proporção 3×4 e limitando ao tamanho disponível dentro do canvas.
+  const resizeFromCorner = (corner: Corner, mx: number, my: number) => {
+    const { x, y, w, h } = cropRef.current;
+    const { w: cw, h: ch } = canvasSize;
+
+    const anchorX = corner === "tl" || corner === "bl" ? x + w : x;
+    const anchorY = corner === "tl" || corner === "tr" ? y + h : y;
+    const anchorOnRight = corner === "tl" || corner === "bl";
+    const anchorOnBottom = corner === "tl" || corner === "tr";
+
+    const availW = anchorOnRight ? anchorX : cw - anchorX;
+    const availH = anchorOnBottom ? anchorY : ch - anchorY;
+
+    let newW = anchorOnRight ? anchorX - mx : mx - anchorX;
+    newW = Math.max(MIN_CROP_W, Math.min(newW, availW, availH * ASPECT));
+    const newH = newW / ASPECT;
+
+    return {
+      x: anchorOnRight ? anchorX - newW : anchorX,
+      y: anchorOnBottom ? anchorY - newH : anchorY,
+      w: newW,
+      h: newH,
+    };
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -167,17 +209,16 @@ export function FotoCropperInput({ value, onChange, error }: FotoCropperInputPro
 
     if (!ds) {
       const hit = hitTest(mx, my);
-      e.currentTarget.style.cursor = hit === "resize" ? "se-resize" : hit === "move" ? "move" : "default";
+      e.currentTarget.style.cursor = hit?.mode === "resize" ? CORNER_CURSOR[hit.corner] : hit?.mode === "move" ? "move" : "default";
       return;
     }
 
-    const dx = mx - ds.ox;
-    const dy = my - ds.oy;
-    const sc = ds.startRect;
     const { w: cw, h: ch } = canvasSize;
-
     let newCrop: Rect;
     if (ds.mode === "move") {
+      const dx = mx - ds.ox;
+      const dy = my - ds.oy;
+      const sc = ds.startRect;
       newCrop = {
         x: Math.max(0, Math.min(cw - sc.w, sc.x + dx)),
         y: Math.max(0, Math.min(ch - sc.h, sc.y + dy)),
@@ -185,10 +226,7 @@ export function FotoCropperInput({ value, onChange, error }: FotoCropperInputPro
         h: sc.h,
       };
     } else {
-      const newW = Math.max(60, Math.min(cw - sc.x, sc.w + dx));
-      const newH = Math.round(newW / ASPECT);
-      if (sc.y + newH > ch) return;
-      newCrop = { x: sc.x, y: sc.y, w: newW, h: newH };
+      newCrop = resizeFromCorner(ds.corner, mx, my);
     }
 
     cropRef.current = newCrop;

@@ -214,7 +214,7 @@ function EntidadeForm({ prefix }: { prefix: Prefix }) {
               <SelectContent>
                 <SelectItem value="ONG">Organização Não Governamental</SelectItem>
                 <SelectItem value="ASSOCIACAO_BAIRRO">Associação de Bairro</SelectItem>
-                <SelectItem value="ENTIDADE_ACADEMICA">Entidade Acadêmica / Pesquisa</SelectItem>
+                <SelectItem value="ENTIDADE_ACADEMICA">Entidade Acadêmica / Ensino / Pesquisa</SelectItem>
                 <SelectItem value="REP_EMPRESARIAL">Setor Empresarial</SelectItem>
               </SelectContent>
             </Select>

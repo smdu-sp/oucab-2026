@@ -1,8 +1,27 @@
 import { auth as oucabAuth } from "@/auth/middleware-oucab";
 import { auth as aiusceAuth } from "@/auth/middleware-aiusce";
 import { auth as aiuvlAuth } from "@/auth/middleware-aiuvl";
+import { auth as aiuacpAuth } from "@/auth/middleware-aiuacp";
+import { auth as coreAuth } from "@/auth/middleware-core";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+
+// Middleware do Admin Geral — protege /admin/*, exceto /admin/login
+const adminMiddleware = coreAuth((req: NextRequest & { auth: any }) => {
+  const { pathname } = req.nextUrl;
+  const session = req.auth;
+
+  if (pathname === "/admin/login") {
+    if (session) return NextResponse.redirect(new URL("/admin/entidades", req.url));
+    return NextResponse.next();
+  }
+
+  if (!session) {
+    return NextResponse.redirect(new URL("/admin/login", req.url));
+  }
+
+  return NextResponse.next();
+});
 
 // Middleware OUCAB — protege /oucab/portal/*, /oucab/candidaturas/*, /oucab/usuarios/*, /oucab/perfil/*
 const oucabMiddleware = oucabAuth((req: NextRequest & { auth: any }) => {
@@ -139,8 +158,58 @@ const aiuvlMiddleware = aiuvlAuth((req: NextRequest & { auth: any }) => {
   return NextResponse.next();
 });
 
+// Middleware AIUACP — protege /aiuacp/portal/*, /aiuacp/candidaturas/*, /aiuacp/eleitores/*
+const aiuacpMiddleware = aiuacpAuth((req: NextRequest & { auth: any }) => {
+  const { pathname } = req.nextUrl;
+  const session = req.auth;
+
+  if (pathname.startsWith("/aiuacp/portal")) {
+    if (!session || session.user?.tipo !== "externo") {
+      return NextResponse.redirect(new URL("/aiuacp/login", req.url));
+    }
+    if (session.user?.primeiroAcesso && pathname !== "/aiuacp/portal/alterar-senha") {
+      return NextResponse.redirect(new URL("/aiuacp/portal/alterar-senha", req.url));
+    }
+  }
+
+  if (
+    pathname.startsWith("/aiuacp/candidaturas") ||
+    pathname.startsWith("/aiuacp/eleitores") ||
+    pathname.startsWith("/aiuacp/usuarios")
+  ) {
+    if (!session) {
+      return NextResponse.redirect(new URL("/aiuacp/login", req.url));
+    }
+    const permissao = session.user?.permissao;
+    if (!permissao || !["DEV", "ADM"].includes(permissao.toString())) {
+      return NextResponse.redirect(new URL("/aiuacp/login", req.url));
+    }
+  }
+
+  if (pathname === "/aiuacp/login" && session) {
+    const permissao = session.user?.permissao;
+    if (permissao && ["DEV", "ADM"].includes(permissao.toString())) {
+      return NextResponse.redirect(new URL("/aiuacp/candidaturas", req.url));
+    }
+    if (session.user?.tipo === "externo") {
+      if (session.user?.primeiroAcesso) {
+        return NextResponse.redirect(new URL("/aiuacp/portal/alterar-senha", req.url));
+      }
+      return NextResponse.redirect(new URL("/aiuacp/portal/minha-inscricao", req.url));
+    }
+    const res = NextResponse.redirect(new URL("/aiuacp/login", req.url));
+    res.cookies.delete("aiuacp.session-token");
+    return res;
+  }
+
+  return NextResponse.next();
+});
+
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (pathname.startsWith("/admin")) {
+    return (adminMiddleware as any)(req);
+  }
   if (
     pathname.startsWith("/aiusce/portal") ||
     pathname.startsWith("/aiusce/candidaturas") ||
@@ -159,11 +228,21 @@ export function middleware(req: NextRequest) {
   ) {
     return (aiuvlMiddleware as any)(req);
   }
+  if (
+    pathname.startsWith("/aiuacp/portal") ||
+    pathname.startsWith("/aiuacp/candidaturas") ||
+    pathname.startsWith("/aiuacp/eleitores") ||
+    pathname.startsWith("/aiuacp/usuarios") ||
+    pathname === "/aiuacp/login"
+  ) {
+    return (aiuacpMiddleware as any)(req);
+  }
   return (oucabMiddleware as any)(req);
 }
 
 export const config = {
   matcher: [
+    "/admin/:path*",
     "/oucab/portal/:path*",
     "/oucab/candidaturas/:path*",
     "/oucab/usuarios/:path*",
@@ -179,5 +258,10 @@ export const config = {
     "/aiuvl/eleitores/:path*",
     "/aiuvl/usuarios/:path*",
     "/aiuvl/login",
+    "/aiuacp/portal/:path*",
+    "/aiuacp/candidaturas/:path*",
+    "/aiuacp/eleitores/:path*",
+    "/aiuacp/usuarios/:path*",
+    "/aiuacp/login",
   ],
 };

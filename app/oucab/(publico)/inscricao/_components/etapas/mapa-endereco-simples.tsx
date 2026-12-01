@@ -18,10 +18,14 @@ import { BASE_PATH } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { checkOUCABPerimeter } from "@/lib/utils/polygon-validation";
+import { constrainMapViewToSources } from "@/lib/utils/map-view-constraint";
 
 interface MapaEnderecoOpenLayersProps {
   className?: string;
 }
+
+const MAP_MIN_ZOOM = 12;
+const MAP_MAX_ZOOM = 19;
 
 const MapaEnderecoOpenLayers: React.FC<MapaEnderecoOpenLayersProps> = ({
   className = "",
@@ -183,14 +187,16 @@ const MapaEnderecoOpenLayers: React.FC<MapaEnderecoOpenLayersProps> = ({
   const zoomIn = () => {
     if (mapInstanceRef.current) {
       const view = mapInstanceRef.current.getView();
-      view.animate({ zoom: Math.min((view.getZoom() || 13) + 1, 19), duration: 250 });
+      const max = view.getMaxZoom() ?? MAP_MAX_ZOOM;
+      view.animate({ zoom: Math.min((view.getZoom() || 13) + 1, max), duration: 250 });
     }
   };
 
   const zoomOut = () => {
     if (mapInstanceRef.current) {
       const view = mapInstanceRef.current.getView();
-      view.animate({ zoom: Math.max((view.getZoom() || 13) - 1, 1), duration: 250 });
+      const min = view.getMinZoom() ?? MAP_MIN_ZOOM;
+      view.animate({ zoom: Math.max((view.getZoom() || 13) - 1, min), duration: 250 });
     }
   };
 
@@ -218,23 +224,39 @@ const MapaEnderecoOpenLayers: React.FC<MapaEnderecoOpenLayersProps> = ({
 
     mapInstanceRef.current = map;
 
-    map.getView().on("change:resolution", () => {
-      const zoom = map.getView().getZoom();
-      if (zoom !== undefined) setCurrentZoom(Math.round(zoom));
-    });
+    // `constrainMapViewToSources` troca a instância de View do mapa (necessário
+    // para aplicar minZoom/maxZoom/extent no OpenLayers), então o listener de
+    // zoom precisa ser reanexado sempre que a view mudar.
+    const attachZoomListener = () => {
+      map.getView().on("change:resolution", () => {
+        const zoom = map.getView().getZoom();
+        if (zoom !== undefined) setCurrentZoom(Math.round(zoom));
+      });
+    };
+    attachZoomListener();
+    map.on("change:view", attachZoomListener);
 
-    loadKMZLayer(
-      kmlAdesaoLayerRef,
-      "perimetro_adesao",
-      "rgba(128, 71, 155, 0.35)",
-      "rgba(128, 71, 155, 0.9)"
-    );
-    loadKMZLayer(
-      kmlExpandidoLayerRef,
-      "perimetro_expandido",
-      "rgba(59, 130, 246, 0.2)",
-      "rgba(59, 130, 246, 0.8)"
-    );
+    Promise.all([
+      loadKMZLayer(
+        kmlAdesaoLayerRef,
+        "perimetro_adesao",
+        "rgba(128, 71, 155, 0.35)",
+        "rgba(128, 71, 155, 0.9)"
+      ),
+      loadKMZLayer(
+        kmlExpandidoLayerRef,
+        "perimetro_expandido",
+        "rgba(59, 130, 246, 0.2)",
+        "rgba(59, 130, 246, 0.8)"
+      ),
+    ]).then(() => {
+      if (!kmlAdesaoLayerRef.current || !kmlExpandidoLayerRef.current) return;
+      constrainMapViewToSources(
+        map,
+        [kmlAdesaoLayerRef.current.getSource()!, kmlExpandidoLayerRef.current.getSource()!],
+        { minZoom: MAP_MIN_ZOOM, maxZoom: MAP_MAX_ZOOM }
+      );
+    });
 
     map.on("click", async (event) => {
       const [lon, lat] = toLonLat(event.coordinate);
@@ -297,7 +319,7 @@ const MapaEnderecoOpenLayers: React.FC<MapaEnderecoOpenLayersProps> = ({
             variant="outline"
             className="w-8 h-8 p-0 bg-white hover:bg-gray-50 shadow-lg"
             onClick={zoomIn}
-            disabled={currentZoom >= 19}
+            disabled={currentZoom >= MAP_MAX_ZOOM}
           >
             <Plus className="w-4 h-4" />
           </Button>
@@ -307,7 +329,7 @@ const MapaEnderecoOpenLayers: React.FC<MapaEnderecoOpenLayersProps> = ({
             variant="outline"
             className="w-8 h-8 p-0 bg-white hover:bg-gray-50 shadow-lg"
             onClick={zoomOut}
-            disabled={currentZoom <= 1}
+            disabled={currentZoom <= MAP_MIN_ZOOM}
           >
             <Minus className="w-4 h-4" />
           </Button>

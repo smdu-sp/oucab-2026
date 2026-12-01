@@ -10,6 +10,7 @@ import { fromLonLat } from "ol/proj";
 import { Style, Fill, Stroke, Circle } from "ol/style";
 import { defaults as defaultControls } from "ol/control";
 import { Point } from "ol/geom";
+import { constrainMapViewToPoint } from "@/lib/utils/map-view-constraint";
 
 interface MapaLocalVotacaoProps {
   className?: string;
@@ -67,6 +68,12 @@ const MapaLocalVotacao: React.FC<MapaLocalVotacaoProps> = ({
     });
 
     map.getControls().clear();
+
+    constrainMapViewToPoint(map, lonlat as [number, number], {
+      minZoom: 14,
+      maxZoom: 19,
+      bufferMeters: 800,
+    });
 
     mapInstanceRef.current = map;
 

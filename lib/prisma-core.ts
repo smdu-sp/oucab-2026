@@ -1,0 +1,13 @@
+import { PrismaClient } from "./generated/core";
+
+declare global {
+  var prismaCore: PrismaClient | undefined;
+}
+
+const globalForPrisma = globalThis as unknown as {
+  prismaCore: PrismaClient | undefined;
+};
+
+export const dbCore = globalForPrisma.prismaCore || new PrismaClient();
+
+if (process.env.NODE_ENV !== "production") globalForPrisma.prismaCore = dbCore;

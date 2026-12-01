@@ -19,7 +19,13 @@
     "aiusce:migrate": "npx prisma migrate dev --schema=prisma/aiusce/schema.prisma",
     "aiuvl:generate": "npx prisma generate --schema=prisma/aiuvl/schema.prisma",
     "aiuvl:migrate": "npx prisma migrate dev --schema=prisma/aiuvl/schema.prisma",
-    "aiuvl:seed": "npx tsx prisma/seed-aiuvl.ts"
+    "aiuvl:seed": "npx tsx prisma/seed-aiuvl.ts",
+    "aiuacp:generate": "npx prisma generate --schema=prisma/aiuacp/schema.prisma",
+    "aiuacp:migrate": "npx prisma migrate dev --schema=prisma/aiuacp/schema.prisma",
+    "aiuacp:seed": "npx tsx prisma/seed-aiuacp.ts",
+    "core:generate": "npx prisma generate --schema=prisma/core/schema.prisma",
+    "core:migrate": "npx prisma migrate dev --schema=prisma/core/schema.prisma",
+    "core:seed": "npx tsx prisma/seed-core.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^4.1.2",
@@ -68,6 +74,8 @@
     "next-auth": "^5.0.0-beta.27",
     "next-themes": "^0.4.4",
     "ol": "^10.6.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.4.3",
     "react": "^18.3.1",
     "react-day-picker": "^8.10.1",
