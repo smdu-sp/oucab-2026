@@ -6,6 +6,7 @@ import { existsSync } from "fs";
 import { gerarSenha, hashSenha } from "@/lib/password";
 import { sendEmail, emailBoasVindasEntidade } from "@/lib/email";
 import { PRAZO_INSCRICAO_AIUSCE } from "@/lib/config";
+import { campoDuplicadoP2002 } from "@/lib/prisma-errors";
 import type { CategoriaArquivo, Segmento, Genero } from "@/lib/generated/aiusce";
 
 // ---------------------------------------------------------------------------
@@ -415,8 +416,7 @@ export async function POST(request: NextRequest) {
     console.error("[API /aiusce/inscricao]", error);
 
     if (error instanceof Error && "code" in error && (error as any).code === "P2002") {
-      const targets: string[] = (error as any).meta?.target ?? [];
-      const campo = targets.map((c) => CAMPO_LABELS[c] ?? c).join(" ou ") || "CNPJ ou CPF";
+      const campo = campoDuplicadoP2002(error, CAMPO_LABELS) ?? "CNPJ ou CPF";
       return NextResponse.json({ error: `Já existe um cadastro com este ${campo}.` }, { status: 400 });
     }
 

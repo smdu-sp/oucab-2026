@@ -5,6 +5,7 @@ import { join } from "path";
 import { existsSync } from "fs";
 import { gerarSenha, hashSenha } from "@/lib/password";
 import { sendEmail, emailBoasVindas, emailBoasVindasEntidade } from "@/lib/email";
+import { campoDuplicadoP2002 } from "@/lib/prisma-errors";
 import {
   prazoEncerrado,
   prazoRepMoradiaEncerrado,
@@ -661,8 +662,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (error instanceof Error && "code" in error && (error as any).code === "P2002") {
-      const targets: string[] = (error as any).meta?.target ?? [];
-      const campo = targets.map((c) => CAMPO_LABELS[c] ?? c).join(" ou ") || "CPF ou e-mail";
+      const campo = campoDuplicadoP2002(error, CAMPO_LABELS) ?? "CPF ou e-mail";
       return NextResponse.json(
         { error: `Já existe um cadastro com este ${campo}.` },
         { status: 400 },

@@ -5,6 +5,7 @@ import { join } from "path";
 import { existsSync } from "fs";
 import { gerarSenha, hashSenha } from "@/lib/password";
 import { sendEmail, emailBoasVindasEntidade, emailsDoEnv } from "@/lib/email";
+import { campoDuplicadoP2002 } from "@/lib/prisma-errors";
 import {
   periodoInscricaoCandidatosAiuacpAberto,
   periodoInscricaoEleitoresAiuacpAberto,
@@ -343,9 +344,9 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error("[AIUACP] Erro na inscrição:", error);
     if (error?.code === "P2002") {
-      const campo = error?.meta?.target?.[0];
       const labels: Record<string, string> = { cpf: "CPF", cnpj: "CNPJ", email: "e-mail", login: "login" };
-      return NextResponse.json({ error: `${labels[campo] ?? campo} já cadastrado.` }, { status: 400 });
+      const campo = campoDuplicadoP2002(error, labels) ?? "Registro";
+      return NextResponse.json({ error: `${campo} já cadastrado.` }, { status: 400 });
     }
     return NextResponse.json({ error: "Erro interno ao processar inscrição." }, { status: 500 });
   }
