@@ -30,7 +30,8 @@ export const authAiuacpConfig = {
               const response = await fetch(`${process.env.AUTH_SERVER}ldap/autenticar`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ login: login as string, senha: senha as string }),
+                // O LDAP só aceita o login de rede; o usuário pode ter digitado o e-mail.
+                body: JSON.stringify({ login: buscarUsuario.login ?? (login as string), senha: senha as string }),
               });
               if (response.status !== 200) {
                 const responseJson = await response.json();
