@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbAiuacp } from "@/lib/prisma-aiuacp";
 import { gerarSenha, hashSenha } from "@/lib/password";
-import { sendEmail, emailRecuperacaoSenha, emailsDoEnv } from "@/lib/email";
+import { sendEmail, emailRecuperacaoSenha } from "@/lib/email";
 
 const RESPOSTA_PADRAO = {
   message: "Caso esse e-mail esteja cadastrado, você receberá uma mensagem com a nova senha.",
@@ -42,7 +42,6 @@ export async function POST(req: NextRequest) {
 
     await sendEmail({
       to: usuario.email,
-      bcc: emailsDoEnv("MAIL_BCC_AIUACP"),
       subject: "Recuperação de senha — AIU-ACP 2026",
       html,
       text,
