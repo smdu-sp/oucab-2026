@@ -49,7 +49,7 @@ async function EleitoresAiuacp({
   ];
 
   return (
-    <div className="px-0 md:px-8 relative pb-20 md:pb-14 h-full container mx-auto">
+    <div className="px-0 md:px-8 relative pb-20 md:pb-14 h-full w-full">
       <h1 className="text-xl md:text-4xl font-bold">Eleitores AIU-ACP</h1>
       <div className="grid grid-cols-1 gap-y-3 my-5">
         <Filtros
@@ -58,7 +58,7 @@ async function EleitoresAiuacp({
               nome: "Busca",
               tag: "busca",
               tipo: 0,
-              placeholder: "Razão social, CNPJ ou e-mail",
+              placeholder: "Protocolo, razão social, CNPJ ou e-mail",
             },
             {
               nome: "Status",

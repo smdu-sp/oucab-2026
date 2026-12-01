@@ -57,7 +57,7 @@ async function CandidaturasAiuacp({
   ];
 
   return (
-    <div className="px-0 md:px-8 relative pb-20 md:pb-14 h-full container mx-auto">
+    <div className="px-0 md:px-8 relative pb-20 md:pb-14 h-full w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h1 className="text-xl md:text-4xl font-bold">Candidaturas AIU-ACP</h1>
         <DialogExportar
@@ -79,7 +79,7 @@ async function CandidaturasAiuacp({
               nome: "Busca",
               tag: "busca",
               tipo: 0,
-              placeholder: "Razão social, CNPJ ou e-mail",
+              placeholder: "Protocolo, razão social, CNPJ ou e-mail",
             },
             {
               nome: "Status",

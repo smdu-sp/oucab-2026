@@ -43,6 +43,13 @@ function OcultarButton({ id, oculto }: { id: string; oculto: boolean }) {
 export function createColumns(isDev: boolean): ColumnDef<IAiuacpCandidatura>[] {
   return [
     {
+      accessorKey: "protocolo",
+      header: "Protocolo",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs whitespace-nowrap">{row.original.protocolo ?? "—"}</span>
+      ),
+    },
+    {
       accessorKey: "organizacao.razaoSocial",
       header: "Entidade",
       cell: ({ row }) => (
