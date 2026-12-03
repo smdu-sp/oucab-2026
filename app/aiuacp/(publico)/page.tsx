@@ -76,10 +76,14 @@ export default function AiuacpHome() {
           </Button>
 
           <Button variant="outline" size="lg" className="text-lg px-8" asChild>
-            <Link href="/aiuacp/edital/001">
+            <a
+              href="https://gestaourbana.prefeitura.sp.gov.br/conselho-gestor-da-area-de-intervencao-urbana-do-arco-pinheiros/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Saiba Mais
               <Info className="ml-2 h-5 w-5" />
-            </Link>
+            </a>
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
