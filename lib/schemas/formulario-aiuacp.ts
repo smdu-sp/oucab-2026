@@ -60,11 +60,22 @@ export const IDADE_MINIMA_CANDIDATO = 18;
 export const ANOS_MINIMOS_ATUACAO = 2;
 export const DATA_PUBLICACAO_EDITAL_AIUACP = new Date(2026, 10, 27);
 
-// Faixas de ano oferecidas nos selects de data (o schema continua sendo quem valida o dia exato).
-export const ANO_MAX_ABERTURA = DATA_PUBLICACAO_EDITAL_AIUACP.getFullYear() - ANOS_MINIMOS_ATUACAO;
-export const ANO_MIN_ABERTURA = 1850;
-export const anoMaxNascimento = () => new Date().getFullYear() - IDADE_MINIMA_CANDIDATO;
-export const anoMinNascimento = () => new Date().getFullYear() - 110;
+// Limites (min/max) dos campos de data — o calendário do navegador já bloqueia fora da faixa;
+// o schema abaixo continua validando (digitação manual e servidor).
+export const DATA_MAX_ABERTURA = new Date(
+  DATA_PUBLICACAO_EDITAL_AIUACP.getFullYear() - ANOS_MINIMOS_ATUACAO,
+  DATA_PUBLICACAO_EDITAL_AIUACP.getMonth(),
+  DATA_PUBLICACAO_EDITAL_AIUACP.getDate(),
+);
+export const DATA_MIN_ABERTURA = new Date(1850, 0, 1);
+export function dataMaxNascimento(): Date {
+  const h = new Date();
+  return new Date(h.getFullYear() - IDADE_MINIMA_CANDIDATO, h.getMonth(), h.getDate());
+}
+export function dataMinNascimento(): Date {
+  const h = new Date();
+  return new Date(h.getFullYear() - 110, h.getMonth(), h.getDate());
+}
 
 const cpfSchema = z
   .string()

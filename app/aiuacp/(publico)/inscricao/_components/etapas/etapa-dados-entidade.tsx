@@ -10,10 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle, Building2, CheckCircle, Loader2, FileCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CampoDataSelect } from "@/components/campo-data-select";
+import { CampoData } from "@/components/campo-data";
 import { useState } from "react";
 import type { FormularioAiuacpData } from "@/lib/schemas/formulario-aiuacp";
-import { TIPOS_COMPROVACAO_ATUACAO, ANO_MIN_ABERTURA, ANO_MAX_ABERTURA } from "@/lib/schemas/formulario-aiuacp";
+import { TIPOS_COMPROVACAO_ATUACAO, DATA_MIN_ABERTURA, DATA_MAX_ABERTURA } from "@/lib/schemas/formulario-aiuacp";
 import { COMPROVACAO_ATUACAO_AIUACP_LABEL } from "@/lib/labels";
 
 function formatarCNPJ(v: string): string {
@@ -122,12 +122,12 @@ function EntidadeForm({ prefix }: { prefix: Prefix }) {
 
         <div className="space-y-2">
           <Label>Data de Abertura/Fundação *</Label>
-          <CampoDataSelect
-            idPrefixo={`${prefix}-abertura`}
+          <CampoData
+            id={`${prefix}-abertura`}
             value={watch(`${prefix}.dataAbertura` as any) as string | undefined}
-            onChange={(v, completo) => setValue(`${prefix}.dataAbertura` as any, v as any, { shouldValidate: completo })}
-            anoMin={ANO_MIN_ABERTURA}
-            anoMax={ANO_MAX_ABERTURA}
+            onChange={(v) => setValue(`${prefix}.dataAbertura` as any, v as any, { shouldValidate: !!v })}
+            min={DATA_MIN_ABERTURA}
+            max={DATA_MAX_ABERTURA}
             invalido={!!e.dataAbertura}
           />
           <p className="text-xs text-muted-foreground">Edital: abertura até 27/11/2024 (mínimo de 2 anos antes da publicação).</p>

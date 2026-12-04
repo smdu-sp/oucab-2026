@@ -8,9 +8,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, CheckCircle, Loader2, Trophy, Award, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { CampoDataSelect } from "@/components/campo-data-select";
+import { CampoData } from "@/components/campo-data";
 import type { FormularioAiuacpData } from "@/lib/schemas/formulario-aiuacp";
-import { anoMaxNascimento, anoMinNascimento } from "@/lib/schemas/formulario-aiuacp";
+import { dataMaxNascimento, dataMinNascimento } from "@/lib/schemas/formulario-aiuacp";
 
 type Prefix = "titular" | "suplente" | "parceiraCandidato";
 
@@ -110,12 +110,12 @@ function CandidatoForm({ prefix }: { prefix: Prefix }) {
 
         <div className="space-y-2">
           <Label>Data de Nascimento *</Label>
-          <CampoDataSelect
-            idPrefixo={`${prefix}-nascimento`}
+          <CampoData
+            id={`${prefix}-nascimento`}
             value={watch(`${prefix}.dataNascimento` as any) as string | undefined}
-            onChange={(v, completo) => setValue(`${prefix}.dataNascimento` as any, v as any, { shouldValidate: completo })}
-            anoMin={anoMinNascimento()}
-            anoMax={anoMaxNascimento()}
+            onChange={(v) => setValue(`${prefix}.dataNascimento` as any, v as any, { shouldValidate: !!v })}
+            min={dataMinNascimento()}
+            max={dataMaxNascimento()}
             invalido={!!e.dataNascimento}
           />
           {e.dataNascimento && <p className="text-sm text-red-500 flex items-center gap-1"><AlertCircle className="w-4 h-4" />{e.dataNascimento.message}</p>}
