@@ -13,10 +13,32 @@ import {
   periodoInscricaoEleitoresAiuacpAberto,
 } from "@/lib/config";
 import type { CategoriaArquivo, Segmento, Genero } from "@/lib/generated/aiuacp";
+import {
+  anosCompletosDesde,
+  aberturaAtendeEdital,
+  ANOS_MINIMOS_ATUACAO,
+  IDADE_MINIMA_CANDIDATO,
+} from "@/lib/schemas/formulario-aiuacp";
 
 function parseDateBR(dateStr: string): Date {
   const [dia, mes, ano] = dateStr.split("/").map(Number);
   return new Date(ano, mes - 1, dia);
+}
+/** Retorna a mensagem de erro se a data de abertura não cumpre o mínimo de atuação. */
+function erroDataAbertura(d: Date | null, quem: string): string | null {
+  if (!d || isNaN(d.getTime())) return `Data de abertura ${quem} inválida.`;
+  if (!aberturaAtendeEdital(d)) {
+    return `A entidade ${quem} deve ter data de abertura de, no mínimo, ${ANOS_MINIMOS_ATUACAO} anos antes da publicação do edital (até 27/11/2024).`;
+  }
+  return null;
+}
+/** Retorna a mensagem de erro se o candidato não tem a idade mínima. */
+function erroIdade(d: Date, quem: string): string | null {
+  if (isNaN(d.getTime())) return `Data de nascimento do(a) ${quem} inválida.`;
+  if (anosCompletosDesde(d) < IDADE_MINIMA_CANDIDATO) {
+    return `O(a) ${quem} deve ter pelo menos ${IDADE_MINIMA_CANDIDATO} anos.`;
+  }
+  return null;
 }
 function cleanCNPJ(v: string) { return v.replace(/[^\d]/g, ""); }
 function cleanCPF(v: string) { return v.replace(/[^\d]/g, ""); }
@@ -180,6 +202,15 @@ export async function POST(request: NextRequest) {
       const titularData = parseCandidato("titular");
       const suplenteData = parseCandidato("suplente");
 
+      const erroRegra =
+        erroDataAbertura(dataAbertura, "candidata") ??
+        (fazParteChapa ? erroDataAbertura(chapaParceiraDataAbertura, "parceira da chapa") : null) ??
+        erroIdade(titularData.dataNascimento, "titular") ??
+        erroIdade(suplenteData.dataNascimento, "suplente");
+      if (erroRegra) {
+        return NextResponse.json({ error: erroRegra }, { status: 400 });
+      }
+
       const senhaPlana = gerarSenha();
       const senhaHash = await hashSenha(senhaPlana);
 
@@ -312,6 +343,11 @@ export async function POST(request: NextRequest) {
       const comprovacaoAtuacao = (formData.get("entidadeEleitora.comprovacaoAtuacao") as string) || null;
       const comprovacaoAtuacaoOutros = (formData.get("entidadeEleitora.comprovacaoAtuacaoOutros") as string) || null;
       const comprovacaoAtuacaoProjetos = (formData.get("entidadeEleitora.comprovacaoAtuacaoProjetos") as string) || null;
+
+      const erroAtuacao = erroDataAbertura(dataAbertura, "eleitora");
+      if (erroAtuacao) {
+        return NextResponse.json({ error: erroAtuacao }, { status: 400 });
+      }
 
       const orgExistente = await db.organizacaoEleitora.findUnique({ where: { cnpj } });
       if (orgExistente) {

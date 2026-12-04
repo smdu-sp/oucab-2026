@@ -8,7 +8,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertCircle, CheckCircle, Loader2, Trophy, Award, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CampoDataSelect } from "@/components/campo-data-select";
 import type { FormularioAiuacpData } from "@/lib/schemas/formulario-aiuacp";
+import { anoMaxNascimento, anoMinNascimento } from "@/lib/schemas/formulario-aiuacp";
 
 type Prefix = "titular" | "suplente" | "parceiraCandidato";
 
@@ -28,12 +30,6 @@ function formatarTelefone(v: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-function formatarData(v: string) {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
 
 function validarCPF(cpf: string) {
   cpf = cpf.replace(/[^\d]/g, "");
@@ -114,12 +110,13 @@ function CandidatoForm({ prefix }: { prefix: Prefix }) {
 
         <div className="space-y-2">
           <Label>Data de Nascimento *</Label>
-          <Input
-            {...register(`${prefix}.dataNascimento` as any)}
-            onChange={(ev) => setValue(`${prefix}.dataNascimento` as any, formatarData(ev.target.value))}
-            placeholder="DD/MM/AAAA"
-            maxLength={10}
-            className={cn(e.dataNascimento && "border-red-500")}
+          <CampoDataSelect
+            idPrefixo={`${prefix}-nascimento`}
+            value={watch(`${prefix}.dataNascimento` as any) as string | undefined}
+            onChange={(v, completo) => setValue(`${prefix}.dataNascimento` as any, v as any, { shouldValidate: completo })}
+            anoMin={anoMinNascimento()}
+            anoMax={anoMaxNascimento()}
+            invalido={!!e.dataNascimento}
           />
           {e.dataNascimento && <p className="text-sm text-red-500 flex items-center gap-1"><AlertCircle className="w-4 h-4" />{e.dataNascimento.message}</p>}
         </div>

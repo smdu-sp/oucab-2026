@@ -10,9 +10,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle, Building2, CheckCircle, Loader2, FileCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CampoDataSelect } from "@/components/campo-data-select";
 import { useState } from "react";
 import type { FormularioAiuacpData } from "@/lib/schemas/formulario-aiuacp";
-import { TIPOS_COMPROVACAO_ATUACAO } from "@/lib/schemas/formulario-aiuacp";
+import { TIPOS_COMPROVACAO_ATUACAO, ANO_MIN_ABERTURA, ANO_MAX_ABERTURA } from "@/lib/schemas/formulario-aiuacp";
 import { COMPROVACAO_ATUACAO_AIUACP_LABEL } from "@/lib/labels";
 
 function formatarCNPJ(v: string): string {
@@ -40,12 +41,6 @@ function formatarTelefone(v: string): string {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-function formatarData(v: string): string {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
 
 type Prefix = "entidadeCandidata" | "entidadeEleitora";
 
@@ -127,13 +122,15 @@ function EntidadeForm({ prefix }: { prefix: Prefix }) {
 
         <div className="space-y-2">
           <Label>Data de Abertura/Fundação *</Label>
-          <Input
-            {...register(`${prefix}.dataAbertura` as any)}
-            onChange={(ev) => setValue(`${prefix}.dataAbertura` as any, formatarData(ev.target.value))}
-            placeholder="DD/MM/AAAA"
-            maxLength={10}
-            className={cn(e.dataAbertura && "border-red-500")}
+          <CampoDataSelect
+            idPrefixo={`${prefix}-abertura`}
+            value={watch(`${prefix}.dataAbertura` as any) as string | undefined}
+            onChange={(v, completo) => setValue(`${prefix}.dataAbertura` as any, v as any, { shouldValidate: completo })}
+            anoMin={ANO_MIN_ABERTURA}
+            anoMax={ANO_MAX_ABERTURA}
+            invalido={!!e.dataAbertura}
           />
+          <p className="text-xs text-muted-foreground">Edital: abertura até 27/11/2024 (mínimo de 2 anos antes da publicação).</p>
           {e.dataAbertura && <p className="text-sm text-red-500 flex items-center gap-1"><AlertCircle className="w-4 h-4" />{e.dataAbertura.message}</p>}
         </div>
 

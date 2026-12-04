@@ -37,6 +37,35 @@ function validarData(data: string): boolean {
   return d.getFullYear() === ano && d.getMonth() === mes - 1 && d.getDate() === dia;
 }
 
+/** Anos completos entre `inicio` e hoje (negativo se `inicio` for futuro). */
+export function anosCompletosDesde(inicio: Date, hoje: Date = new Date()): number {
+  let anos = hoje.getFullYear() - inicio.getFullYear();
+  if (
+    hoje.getMonth() < inicio.getMonth() ||
+    (hoje.getMonth() === inicio.getMonth() && hoje.getDate() < inicio.getDate())
+  ) anos--;
+  return anos;
+}
+
+function parseDataBR(data: string): Date {
+  const [dia, mes, ano] = data.split("/").map(Number);
+  return new Date(ano, mes - 1, dia);
+}
+
+// Edital 001/2026/SPURBANISMO/AIU-ACP
+// Art. 2º §2º, I: candidatos (titular/suplente) devem "ser maior de 18 (dezoito) anos" — na data da inscrição.
+export const IDADE_MINIMA_CANDIDATO = 18;
+// Art. 4º §1º, IV e VI-c / Art. 8º §1º, IV e VI-c: entidade com "data de abertura de, no mínimo,
+// 02 (dois) anos antes da publicação deste edital" (DOC 27/11/2026) → aberta até 27/11/2024.
+export const ANOS_MINIMOS_ATUACAO = 2;
+export const DATA_PUBLICACAO_EDITAL_AIUACP = new Date(2026, 10, 27);
+
+// Faixas de ano oferecidas nos selects de data (o schema continua sendo quem valida o dia exato).
+export const ANO_MAX_ABERTURA = DATA_PUBLICACAO_EDITAL_AIUACP.getFullYear() - ANOS_MINIMOS_ATUACAO;
+export const ANO_MIN_ABERTURA = 1850;
+export const anoMaxNascimento = () => new Date().getFullYear() - IDADE_MINIMA_CANDIDATO;
+export const anoMinNascimento = () => new Date().getFullYear() - 110;
+
 const cpfSchema = z
   .string()
   .min(1, "CPF é obrigatório")
@@ -52,6 +81,25 @@ const dataSchema = z
   .min(1, "Data é obrigatória")
   .regex(/^\d{2}\/\d{2}\/\d{4}$/, "Data deve estar no formato DD/MM/AAAA")
   .refine(validarData, "Data inválida");
+
+const dataNascimentoSchema = dataSchema
+  .refine((v) => parseDataBR(v) <= new Date(), "Data de nascimento não pode ser futura")
+  .refine(
+    (v) => anosCompletosDesde(parseDataBR(v)) >= IDADE_MINIMA_CANDIDATO,
+    `Candidatos devem ter pelo menos ${IDADE_MINIMA_CANDIDATO} anos`,
+  );
+
+/** Verdadeiro se a entidade foi aberta há pelo menos 2 anos da publicação do edital. */
+export function aberturaAtendeEdital(abertura: Date): boolean {
+  return anosCompletosDesde(abertura, DATA_PUBLICACAO_EDITAL_AIUACP) >= ANOS_MINIMOS_ATUACAO;
+}
+
+const dataAberturaSchema = dataSchema
+  .refine((v) => parseDataBR(v) <= new Date(), "Data de abertura não pode ser futura")
+  .refine(
+    (v) => aberturaAtendeEdital(parseDataBR(v)),
+    `A entidade deve ter data de abertura até 27/11/2024 (mínimo de ${ANOS_MINIMOS_ATUACAO} anos antes da publicação do edital, em 27/11/2026)`,
+  );
 
 const arquivoOpcional = z.instanceof(File).nullable().optional();
 
@@ -80,7 +128,7 @@ export const entidadeCandidataAiuacpSchema = z.object({
   razaoSocial:         z.string().min(3, "Razão social deve ter pelo menos 3 caracteres").max(200),
   cnpj:                cnpjSchema,
   segmento:            segmentoAiuacp,
-  dataAbertura:        dataSchema,
+  dataAbertura:        dataAberturaSchema,
   cep:                 z.string().regex(/^\d{5}-\d{3}$/, "CEP inválido. Formato: 00000-000"),
   logradouro:          z.string().min(2, "Logradouro é obrigatório").max(200),
   numero:              z.string().min(1, "Número é obrigatório").max(20),
@@ -107,7 +155,7 @@ export const entidadeEleitoraAiuacpSchema = z.object({
   // O segmento de votação é sempre o mesmo da entidade (Art. 15 §3º do Edital: "cada entidade
   // eleitora terá direito a um único voto, necessariamente em entidade de sua categoria").
   segmento:            segmentoAiuacp,
-  dataAbertura:        dataSchema,
+  dataAbertura:        dataAberturaSchema,
   cep:                 z.string().regex(/^\d{5}-\d{3}$/, "CEP inválido. Formato: 00000-000"),
   logradouro:          z.string().min(2, "Logradouro é obrigatório").max(200),
   numero:              z.string().min(1, "Número é obrigatório").max(20),
@@ -132,7 +180,7 @@ export const entidadeParceiraChapaAiuacpSchema = z.object({
   razaoSocial:   z.string().min(3, "Razão social deve ter pelo menos 3 caracteres").max(200),
   cnpj:          cnpjSchema,
   sede:          z.string().min(5, "Informe o endereço da sede").max(300),
-  dataAbertura:  dataSchema,
+  dataAbertura:  dataAberturaSchema,
   emailEntidade: z.string().email("E-mail inválido").max(100),
   telefone:      z.string().regex(/^\(\d{2}\)\s\d{4,5}-\d{4}$/, "Formato: (00) 00000-0000").optional().or(z.literal("")),
   repNome:          z.string().min(3, "Nome do representante deve ter pelo menos 3 caracteres").max(100),
@@ -145,13 +193,7 @@ export const candidatoAiuacpSchema = z.object({
   nome:              z.string().min(2, "Nome deve ter pelo menos 2 caracteres").max(100),
   nomeSocial:        z.string().max(100).optional().or(z.literal("")),
   genero:            z.enum(["MASCULINO", "FEMININO"], { required_error: "Selecione o gênero" }),
-  dataNascimento:    dataSchema.refine((data) => {
-    const [dia, mes, ano] = data.split("/").map(Number);
-    const hoje = new Date();
-    let idade = hoje.getFullYear() - ano;
-    if (hoje.getMonth() < mes - 1 || (hoje.getMonth() === mes - 1 && hoje.getDate() < dia)) idade--;
-    return idade >= 18;
-  }, "Candidatos devem ter pelo menos 18 anos"),
+  dataNascimento:    dataNascimentoSchema,
   cpf:               cpfSchema,
   tituloEleitor:     z.string().max(20).optional().or(z.literal("")),
   domicilioEleitoral:z.string().max(200).optional().or(z.literal("")),

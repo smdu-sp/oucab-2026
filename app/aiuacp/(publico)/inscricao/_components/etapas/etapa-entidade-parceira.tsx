@@ -7,7 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CampoDataSelect } from "@/components/campo-data-select";
 import type { FormularioAiuacpData } from "@/lib/schemas/formulario-aiuacp";
+import { ANO_MIN_ABERTURA, ANO_MAX_ABERTURA } from "@/lib/schemas/formulario-aiuacp";
 
 function formatarCNPJ(v: string): string {
   const d = v.replace(/[^\d]/g, "").slice(0, 14);
@@ -26,12 +28,6 @@ function formatarTelefone(v: string): string {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
-function formatarData(v: string): string {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  if (d.length <= 2) return d;
-  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
-  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
-}
 
 export default function EtapaEntidadeParceira() {
   const { register, setValue, watch, formState: { errors } } = useFormContext<FormularioAiuacpData>();
@@ -68,13 +64,15 @@ export default function EtapaEntidadeParceira() {
 
         <div className="space-y-2">
           <Label>Data de Abertura *</Label>
-          <Input
-            value={watch("entidadeParceira.dataAbertura") ?? ""}
-            onChange={(ev) => setValue("entidadeParceira.dataAbertura", formatarData(ev.target.value), { shouldValidate: true })}
-            placeholder="DD/MM/AAAA"
-            maxLength={10}
-            className={cn(e.dataAbertura && "border-red-500")}
+          <CampoDataSelect
+            idPrefixo="parceira-abertura"
+            value={watch("entidadeParceira.dataAbertura")}
+            onChange={(v, completo) => setValue("entidadeParceira.dataAbertura", v, { shouldValidate: completo })}
+            anoMin={ANO_MIN_ABERTURA}
+            anoMax={ANO_MAX_ABERTURA}
+            invalido={!!e.dataAbertura}
           />
+          <p className="text-xs text-muted-foreground">Edital: abertura até 27/11/2024 (mínimo de 2 anos antes da publicação).</p>
           {e.dataAbertura?.message && <p className="text-sm text-red-500 flex items-center gap-1"><AlertCircle className="w-4 h-4" />{e.dataAbertura.message}</p>}
         </div>
 
